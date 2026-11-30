@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>スーパー吉光ホンダ学園関東校店 オープンのお知らせ</title>
+  <style>
+    body { max-width: 900px; margin: auto; padding: 20px; font: 22px/1.8 Arial, sans-serif; }
+    a { font-size: 1.05em; }
+  </style>
+</head>
+<body>
+  <h1>スーパー吉光ホンダ学園関東校店 オープンのお知らせ</h1>
+  <p>スーパー吉光ホンダ学園関東校店がオープンしました。</p>
+  <p>皆さまのご利用をお待ちしております。</p>
+
+  <p><a id="backLink" href="yoshimitsu.html">店舗一覧へ戻る</a></p>
+
+  <script>
+    const storeSlug = new URLSearchParams(location.search).get("store");
+    if (storeSlug) {
+      const backLink = document.getElementById("backLink");
+      backLink.href = "index.html?store=" + encodeURIComponent(storeSlug);
+      backLink.textContent = "店舗トップページへ戻る";
+    }
+  </script>
+</body>
+</html>
