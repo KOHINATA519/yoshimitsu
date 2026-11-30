@@ -101,7 +101,7 @@
       }
 
       const noticeResult = await client.from("announcements")
-        .select("message, link_url, created_at")
+        .select("id, message, page_content, link_url, created_at")
         .eq("store_id", store.id)
         .order("created_at", { ascending: false });
 
@@ -121,23 +121,30 @@
       for (const item of noticeResult.data) {
         const row = document.createElement("section");
         row.className = "announcement";
+        if (item.page_content) {
+          const detailLink = document.createElement("a");
+          detailLink.href = "announcement.html?store=" + encodeURIComponent(store.slug) +
+            "&id=" + encodeURIComponent(item.id);
+          detailLink.textContent = item.message || "お知らせを見る";
+          row.appendChild(detailLink);
+        }
         let urlValue = null;
 
-        if (item.link_url) {
+        if (!item.page_content && item.link_url) {
           try {
             const url = new URL(item.link_url);
             if (url.protocol === "http:" || url.protocol === "https:") urlValue = url.href;
           } catch {}
         }
 
-        if (urlValue) {
+        if (!item.page_content && urlValue) {
           const link = document.createElement("a");
           link.href = urlValue;
           link.textContent = item.message || "";
           link.target = "_blank";
           link.rel = "noopener noreferrer";
           row.appendChild(link);
-        } else {
+        } else if (!item.page_content && !urlValue) {
           const message = document.createElement("p");
           message.textContent = item.message || "";
           row.appendChild(message);
