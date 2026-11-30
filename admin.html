@@ -106,7 +106,7 @@
     </select>
     <input id="bulkUnpublishAtCustom" class="schedule-input" type="date" aria-label="一括掲載終了日">
     <p>ジャンルごとに自動で振り分ける場合：ジャンル | 商品名 | 価格 | 陳列コーナー</p>
-    <p>未登録ジャンルは「ジャンル名コーナー特売」というカテゴリーを自動作成します。</p>
+    <p>未登録ジャンルは「ジャンル名コーナー特売」というカテゴリーを自動作成します。従来どおり上のカテゴリーを選ぶ場合は、商品名 | 価格 | 陳列コーナー の形式も使えます。</p>
     <textarea id="bulkProducts" placeholder="肉 | 豚こま切れ | 88円 | 精肉売場&#10;日用品 | 洗剤 | 198円 | 日用品売場"></textarea>
     <button id="bulkSaveButton" type="button" onclick="bulkSaveProducts()">まとめて登録</button>
     <p id="bulkStatus" aria-live="polite"></p>
@@ -120,6 +120,9 @@
     <h2>お知らせ登録・編集</h2>
     <label for="noticeMessage">お知らせ文</label>
     <input id="noticeMessage" placeholder="例：本日の特売情報を更新しました">
+    <label for="noticePageContent">詳細ページの本文（省略可）</label>
+    <textarea id="noticePageContent" placeholder="本文を入力すると、お知らせ用の詳細ページを自動で作ります。改行も使えます。"></textarea>
+    <p>本文を入力した場合は、店舗名・文字サイズ変更・店舗トップへ戻るリンク付きのページになります。本文が空の場合は、下のリンク先URLを使います。</p>
     <label for="noticeLinkText">リンク文字（省略可）</label>
     <input id="noticeLinkText" placeholder="例：公式Instagram">
     <label for="noticeLinkUrl">リンク先URL（省略可）</label>
@@ -706,7 +709,7 @@
       const area = document.getElementById("announcementList");
       area.textContent = "読込中...";
       const { data, error } = await client.from("announcements")
-        .select("id, message, link_text, link_url, created_at")
+        .select("id, message, page_content, link_text, link_url, created_at")
         .eq("store_id", store.id).order("created_at", { ascending: false });
       if (error) {
         area.textContent = "お知らせ読込失敗：" + error.message;
@@ -723,7 +726,12 @@
         const message = document.createElement("p");
         message.textContent = item.message || "";
         card.appendChild(message);
-        if (item.link_url) {
+        if (item.page_content) {
+          const link = document.createElement("a");
+          link.href = "announcement.html?store=" + encodeURIComponent(store.slug) + "&id=" + encodeURIComponent(item.id);
+          link.textContent = "お知らせ詳細ページを開く";
+          card.appendChild(link);
+        } else if (item.link_url) {
           try {
             const url = new URL(item.link_url);
             if (url.protocol === "https:" || url.protocol === "http:") {
@@ -749,6 +757,7 @@
     function editAnnouncement(item) {
       editingAnnouncementId = item.id;
       document.getElementById("noticeMessage").value = item.message || "";
+      document.getElementById("noticePageContent").value = item.page_content || "";
       document.getElementById("noticeLinkText").value = item.link_text || "";
       document.getElementById("noticeLinkUrl").value = item.link_url || "";
       document.getElementById("noticeSaveButton").textContent = "変更を保存";
@@ -759,6 +768,7 @@
 
     async function saveAnnouncement() {
       const message = document.getElementById("noticeMessage").value.trim();
+      const pageContent = document.getElementById("noticePageContent").value.trim();
       const linkText = document.getElementById("noticeLinkText").value.trim();
       const linkUrl = document.getElementById("noticeLinkUrl").value.trim();
       if (!message) {
@@ -769,7 +779,13 @@
         status("noticeStatus", "リンクURLはhttp://またはhttps://で始めてください。", "error");
         return;
       }
-      const record = { store_id: store.id, message: message, link_text: linkText || null, link_url: linkUrl || null };
+      const record = {
+        store_id: store.id,
+        message: message,
+        page_content: pageContent || null,
+        link_text: linkText || null,
+        link_url: linkUrl || null
+      };
       const button = document.getElementById("noticeSaveButton");
       button.disabled = true;
       let result;
@@ -805,6 +821,7 @@
     function cancelAnnouncementEdit() {
       editingAnnouncementId = null;
       document.getElementById("noticeMessage").value = "";
+      document.getElementById("noticePageContent").value = "";
       document.getElementById("noticeLinkText").value = "";
       document.getElementById("noticeLinkUrl").value = "";
       document.getElementById("noticeSaveButton").textContent = "お知らせを登録";
@@ -816,3 +833,4 @@
   </script>
 </body>
 </html>
+
