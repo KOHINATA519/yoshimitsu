@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>お知らせ</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { max-width: 900px; margin: auto; padding: 20px; font: 22px/1.8 Arial, sans-serif; }
+    button, a { font-size: 1.05em; }
+    button { margin: 5px; padding: 6px 10px; cursor: pointer; }
+    #pageContent { white-space: pre-line; overflow-wrap: anywhere; }
+    .date { color: #666; font-size: .85em; }
+    .error { color: #b00020; }
+    footer { margin-top: 36px; border-top: 1px solid #ccc; padding-top: 12px; }
+  </style>
+</head>
+<body>
+  <p>
+    <button type="button" onclick="changeFont(2)">文字を大きくする</button>
+    <button type="button" onclick="changeFont(-2)">文字を小さくする</button>
+    <button type="button" onclick="resetFont()">元に戻す</button>
+  </p>
+  <h1 id="title">お知らせを読み込んでいます...</h1>
+  <p id="date" class="date"></p>
+  <main id="pageContent" aria-live="polite"></main>
+  <p><a id="backLink" href="yoshimitsu.html">店舗一覧へ戻る</a></p>
+  <footer><p id="storeName"></p></footer>
+
+  <script>
+    const SUPABASE_URL = "https://llxysqzozhnikuznsuwy.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uv_8zUNxYc1tebjvnukzdg_nNF6kAip";
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const params = new URLSearchParams(location.search);
+    const storeSlug = params.get("store");
+    const announcementId = params.get("id");
+    let fontSize = 22;
+
+    function changeFont(delta) {
+      fontSize = Math.max(16, Math.min(40, fontSize + delta));
+      document.body.style.fontSize = fontSize + "px";
+    }
+
+    function resetFont() {
+      fontSize = 22;
+      document.body.style.fontSize = fontSize + "px";
+    }
+
+    async function loadAnnouncement() {
+      const title = document.getElementById("title");
+      const content = document.getElementById("pageContent");
+      if (!storeSlug || !announcementId) {
+        title.textContent = "お知らせを表示できません";
+        content.textContent = "店舗またはお知らせの指定がありません。";
+        content.className = "error";
+        return;
+      }
+
+      const storeResult = await client.from("stores")
+        .select("id, name, slug")
+        .eq("slug", storeSlug)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (storeResult.error || !storeResult.data) {
+        title.textContent = "店舗が見つかりません";
+        content.textContent = "店舗情報を読み込めませんでした。";
+        content.className = "error";
+        return;
+      }
+      const store = storeResult.data;
+      document.getElementById("storeName").textContent = store.name;
+      document.getElementById("backLink").href = "index.html?store=" + encodeURIComponent(store.slug);
+      document.getElementById("backLink").textContent = store.name + "のトップページへ戻る";
+
+      const result = await client.from("announcements")
+        .select("message, page_content, created_at")
+        .eq("store_id", store.id)
+        .eq("id", announcementId)
+        .maybeSingle();
+      if (result.error || !result.data || !result.data.page_content) {
+        title.textContent = "お知らせが見つかりません";
+        content.textContent = "お知らせが削除されたか、詳細ページがありません。";
+        content.className = "error";
+        return;
+      }
+
+      const item = result.data;
+      title.textContent = item.message || "お知らせ";
+      document.title = title.textContent + "｜" + store.name;
+      content.textContent = item.page_content;
+      if (item.created_at) {
+        document.getElementById("date").textContent = new Date(item.created_at)
+          .toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
+      }
+    }
+
+    loadAnnouncement();
+  </script>
+</body>
+</html>
